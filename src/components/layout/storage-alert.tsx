@@ -12,7 +12,7 @@ const MESSAGES = {
   corrupted: {
     title: "Saved data could not be read",
     description:
-      "Clockwise started fresh. A copy of the unreadable data was kept in local storage, under a key starting with overclock:corrupted.",
+      "Clockwise started fresh. A copy of the unreadable data was kept in local storage, under a key starting with clockwise:corrupted.",
   },
   "write-failed": {
     title: "Changes could not be saved",

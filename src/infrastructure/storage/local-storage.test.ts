@@ -47,7 +47,7 @@ describe("local storage persistence", () => {
     const result = loadState()
     expect(result.issue).toBe("corrupted")
     expect(result.state).toEqual(createDefaultState())
-    const backups = Object.keys(window.localStorage).filter((key) => key.startsWith("overclock:corrupted:"))
+    const backups = Object.keys(window.localStorage).filter((key) => key.startsWith("clockwise:corrupted:"))
     expect(backups).toHaveLength(1)
   })
 

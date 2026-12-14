@@ -131,7 +131,7 @@ npm start            # serve dist/ na porta $PORT (padrão 3000)
 npm run screenshots  # regenera as imagens deste README (rode npm run build antes)
 ```
 
-As regras de negócio ficam em `src/features/*/domain`, como funções puras sem dependência de React. Os dados são guardados no `localStorage` na chave `overclock:state:v1`, com versão de schema e migrações em `src/infrastructure/storage`.
+As regras de negócio ficam em `src/features/*/domain`, como funções puras sem dependência de React. Os dados são guardados no `localStorage` na chave `clockwise:state:v1`, com versão de schema e migrações em `src/infrastructure/storage`.
 
 As imagens deste README são geradas pelo Playwright (`scripts/screenshots.mjs`) com dados de exemplo e o relógio fixo em 14/12/2026, então cada execução produz as mesmas imagens. Os arquivos originais do logo e do ícone estão em `brand/`.
 

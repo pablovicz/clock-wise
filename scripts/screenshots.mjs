@@ -31,7 +31,7 @@ const SCENARIOS = {
 
 /** Runs in the page, so `new Date(y, m, d, h, mi)` uses the browser's time zone. */
 function seed({ days, theme }) {
-  if (localStorage.getItem("overclock:state:v1")) return
+  if (localStorage.getItem("clockwise:state:v1")) return
   const settings = { dailyWorkingMinutes: 480, maximumOvertimeMinutes: 120, overtimeGoalMinutes: 105 }
   const iso = (date, time) => {
     if (!time) return null
@@ -57,7 +57,7 @@ function seed({ days, theme }) {
     }
   }
   localStorage.setItem(
-    "overclock:state:v1",
+    "clockwise:state:v1",
     JSON.stringify({ version: 1, settings: { ...settings, theme, timeFormat: "24h" }, workdays }),
   )
 }

@@ -1,8 +1,8 @@
 import type { AppState } from "@/types/app-state"
 import { createDefaultState, migrateState } from "./migrations"
 
-export const STORAGE_KEY = "overclock:state:v1"
-const CORRUPTED_KEY_PREFIX = "overclock:corrupted:"
+export const STORAGE_KEY = "clockwise:state:v1"
+const CORRUPTED_KEY_PREFIX = "clockwise:corrupted:"
 
 export type StorageIssue = "unavailable" | "corrupted" | "write-failed"
 
@@ -14,7 +14,7 @@ export interface LoadResult {
 function getStorage(): Storage | null {
   try {
     const storage = window.localStorage
-    const probe = "overclock:probe"
+    const probe = "clockwise:probe"
     storage.setItem(probe, probe)
     storage.removeItem(probe)
     return storage
@@ -69,7 +69,7 @@ export function clearStoredState(): void {
   try {
     const storage = window.localStorage
     for (const key of Object.keys(storage)) {
-      if (key.startsWith("overclock:")) storage.removeItem(key)
+      if (key.startsWith("clockwise:")) storage.removeItem(key)
     }
   } catch {
     // Storage unavailable: nothing was stored.

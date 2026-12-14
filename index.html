@@ -12,7 +12,7 @@
     <script>
       // Apply the saved theme before the first paint to avoid a flash.
       try {
-        var theme = JSON.parse(localStorage.getItem("overclock:state:v1") || "{}").settings?.theme
+        var theme = JSON.parse(localStorage.getItem("clockwise:state:v1") || "{}").settings?.theme
         var dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
         if (dark) document.documentElement.classList.add("dark")
       } catch (e) {}
