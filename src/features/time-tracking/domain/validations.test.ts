@@ -6,8 +6,7 @@ import { EMPTY_ENTRIES, isValidTimeString, timeToIso } from "./workday"
 const DAY = "2026-12-14"
 const at = (time: string) => timeToIso(DAY, time) as string
 const entries = (partial: Partial<TimeEntries>): TimeEntries => ({ ...EMPTY_ENTRIES, ...partial })
-const fields = (e: TimeEntries, now?: Date) =>
-  validateEntries(e, { dateKey: DAY, now }).map((error) => error.field)
+const fields = (e: TimeEntries) => validateEntries(e, { dateKey: DAY }).map((error) => error.field)
 
 describe("validateEntries", () => {
   it("accepts a complete ordered day and partial days", () => {
@@ -41,10 +40,9 @@ describe("validateEntries", () => {
     ).toEqual(["clockOut"])
   })
 
-  it("rejects invalid timestamps, other days and future times", () => {
+  it("rejects invalid timestamps and other days", () => {
     expect(fields(entries({ clockIn: "not a date" }))).toEqual(["clockIn"])
     expect(fields(entries({ clockIn: timeToIso("2026-12-13", "08:00") }))).toEqual(["clockIn"])
-    expect(fields(entries({ clockIn: at("10:00") }), new Date(at("09:00")))).toEqual(["clockIn"])
   })
 })
 

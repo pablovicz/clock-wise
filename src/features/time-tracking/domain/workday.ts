@@ -1,6 +1,6 @@
 import { format, isValid, parse, parseISO, startOfMinute } from "date-fns"
 import type { UserSettings } from "@/types/app-state"
-import type { EntryField, TimeEntries, Workday, WorkdaySettings } from "../types"
+import type { TimeEntries, Workday, WorkdaySettings } from "../types"
 
 export const DATE_KEY_FORMAT = "yyyy-MM-dd"
 
@@ -77,15 +77,14 @@ export function createWorkday(
   }
 }
 
-export function withEntry(
+export function withEntries(
   workday: Workday,
-  field: EntryField,
-  value: string | null,
+  changes: Partial<TimeEntries>,
   now: Date,
 ): Workday {
   return {
     ...workday,
-    entries: { ...workday.entries, [field]: value },
+    entries: { ...workday.entries, ...changes },
     updatedAt: now.toISOString(),
   }
 }

@@ -1,9 +1,14 @@
 import { isValid, parseISO } from "date-fns"
-import { validateSettings, hasSettingsErrors } from "@/features/settings/domain/validate-settings"
+import {
+  hasSettingsErrors,
+  validateSettings,
+  validateUserSettings,
+} from "@/features/settings/domain/validate-settings"
 import { isValidDateKey } from "@/features/time-tracking/domain/workday"
 import {
   DEFAULT_SETTINGS,
   type AppState,
+  type DefaultTimes,
   type TimeEntries,
   type UserSettings,
   type Workday,
@@ -70,7 +75,50 @@ function parseSettings(value: unknown): UserSettings {
   if (timeFormat !== "24h" && timeFormat !== "12h") {
     fail("settings.timeFormat", '"24h" or "12h"')
   }
-  return { ...parseDurations(value, "settings"), theme, timeFormat }
+  const settings: UserSettings = {
+    ...parseDurations(value, "settings"),
+    // Fields added after the first release fall back to their defaults.
+    defaultTimes: parseDefaultTimes(value.defaultTimes ?? DEFAULT_SETTINGS.defaultTimes),
+    initialBalanceMinutes: readBalance(value.initialBalanceMinutes ?? 0),
+    initialBalanceDate: readNullableDateKey(value.initialBalanceDate, "settings.initialBalanceDate"),
+    theme,
+    timeFormat,
+  }
+  const errors = validateUserSettings(settings)
+  if (hasSettingsErrors(errors)) {
+    throw new StateValidationError(`settings: ${Object.values(errors)[0]}`)
+  }
+  return settings
+}
+
+function parseDefaultTimes(value: unknown): DefaultTimes {
+  const path = "settings.defaultTimes"
+  if (!isRecord(value)) fail(path, "an object")
+  const read = (key: keyof DefaultTimes): string | null => {
+    const time = value[key]
+    if (time === null || time === undefined) return null
+    if (typeof time !== "string") fail(`${path}.${key}`, "an HH:mm time or null")
+    return time
+  }
+  return {
+    clockIn: read("clockIn"),
+    lunchOut: read("lunchOut"),
+    lunchIn: read("lunchIn"),
+    clockOut: read("clockOut"),
+  }
+}
+
+function readBalance(value: unknown): number {
+  if (typeof value !== "number" || !Number.isInteger(value)) {
+    fail("settings.initialBalanceMinutes", "a whole number of minutes")
+  }
+  return value
+}
+
+function readNullableDateKey(value: unknown, path: string): string | null {
+  if (value === null || value === undefined) return null
+  if (typeof value !== "string" || !isValidDateKey(value)) fail(path, "a yyyy-MM-dd date")
+  return value
 }
 
 function parseEntries(value: unknown, path: string): TimeEntries {

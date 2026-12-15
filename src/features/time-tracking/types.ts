@@ -43,6 +43,10 @@ export interface WorkdayMetrics {
   maximumClockOut: Date | null
   /** Forecasts depend on a lunch break that has not ended yet. */
   forecastIsProvisional: boolean
+  /** Clock-out entered for later today, or null. */
+  plannedClockOut: Date | null
+  /** Time worked by the planned clock-out, if the plan is kept. */
+  plannedWorkedMs: number | null
   /** A past day with a clock-in but no clock-out. Open periods are not counted. */
   isIncomplete: boolean
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { validateSettings } from "./validate-settings"
+import { DEFAULT_SETTINGS } from "@/types/app-state"
+import { validateDefaultTimes, validateSettings, validateUserSettings } from "./validate-settings"
 
 const base = { dailyWorkingMinutes: 480, maximumOvertimeMinutes: 120, overtimeGoalMinutes: 105 }
 
@@ -25,5 +26,30 @@ describe("validateSettings", () => {
     expect(
       validateSettings({ dailyWorkingMinutes: 1400, maximumOvertimeMinutes: 60, overtimeGoalMinutes: 0 }),
     ).toHaveProperty("maximumOvertimeMinutes")
+  })
+})
+
+describe("validateDefaultTimes", () => {
+  const times = DEFAULT_SETTINGS.defaultTimes
+
+  it("accepts the defaults, a day without lunch and no defaults at all", () => {
+    expect(validateDefaultTimes(times)).toBeNull()
+    expect(validateDefaultTimes({ ...times, lunchOut: null, lunchIn: null })).toBeNull()
+    expect(validateDefaultTimes({ clockIn: null, lunchOut: null, lunchIn: null, clockOut: null })).toBeNull()
+  })
+
+  it("rejects times out of order, half a lunch and invalid times", () => {
+    expect(validateDefaultTimes({ ...times, lunchIn: "11:00" })).not.toBeNull()
+    expect(validateDefaultTimes({ ...times, lunchIn: null })).not.toBeNull()
+    expect(validateDefaultTimes({ ...times, clockIn: "8:00" })).not.toBeNull()
+  })
+})
+
+describe("validateUserSettings", () => {
+  it("accepts negative initial balances within the limit", () => {
+    expect(validateUserSettings({ ...DEFAULT_SETTINGS, initialBalanceMinutes: -600 })).toEqual({})
+    expect(
+      validateUserSettings({ ...DEFAULT_SETTINGS, initialBalanceMinutes: 10_000 * 60 }),
+    ).toHaveProperty("initialBalanceMinutes")
   })
 })

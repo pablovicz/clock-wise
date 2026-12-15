@@ -192,3 +192,45 @@ describe("calculateWorkday — statuses and live counting", () => {
     expect(m.workedMs).toBe(0)
   })
 })
+
+describe("planned entries", () => {
+  const plannedDay = entries({ clockIn: "08:00", lunchOut: "12:00", lunchIn: "13:30", clockOut: "17:30" })
+
+  it("does not count entries later than now", () => {
+    const m = calculateWorkday(plannedDay, settings, now("10:00"))
+    expect(m.status).toBe("WORKING")
+    expect(formatDuration(m.workedMs)).toBe("02h00")
+    expect(m.lunchMs).toBe(0)
+  })
+
+  it("forecasts with the planned lunch length", () => {
+    const m = calculateWorkday(plannedDay, settings, now("10:00"))
+    expect(formatClock(m.expectedClockOut as Date, "24h")).toBe("17:30")
+    expect(m.forecastIsProvisional).toBe(false)
+  })
+
+  it("shows the planned clock-out and its day balance", () => {
+    const m = calculateWorkday(plannedDay, settings, now("10:00"))
+    expect(formatClock(m.plannedClockOut as Date, "24h")).toBe("17:30")
+    expect(formatDuration(m.plannedWorkedMs as number)).toBe("08h00")
+  })
+
+  it("is on break between a past lunch out and a planned lunch in", () => {
+    const m = calculateWorkday(plannedDay, settings, now("12:30"))
+    expect(m.status).toBe("ON_BREAK")
+    expect(formatDuration(m.lunchMs)).toBe("00h30")
+  })
+
+  it("completes the day once the planned clock-out has passed", () => {
+    const m = calculateWorkday(plannedDay, settings, now("18:00"))
+    expect(m.status).toBe("COMPLETED")
+    expect(m.plannedClockOut).toBeNull()
+    expect(formatDuration(m.workedMs)).toBe("08h00")
+  })
+
+  it("has not started before a planned clock-in", () => {
+    const m = calculateWorkday(plannedDay, settings, now("07:00"))
+    expect(m.status).toBe("NOT_STARTED")
+    expect(m.workedMs).toBe(0)
+  })
+})

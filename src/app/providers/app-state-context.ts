@@ -1,11 +1,11 @@
 import { createContext, useContext } from "react"
 import type { StorageIssue } from "@/infrastructure/storage/local-storage"
-import type { EntryField } from "@/features/time-tracking/types"
+import type { TimeEntries } from "@/features/time-tracking/types"
 import type { AppState, UserSettings } from "@/types/app-state"
 
 export interface AppStateActions {
   updateSettings: (settings: UserSettings) => void
-  setEntry: (dateKey: string, field: EntryField, value: string | null) => void
+  setEntries: (dateKey: string, changes: Partial<TimeEntries>) => void
   deleteWorkday: (dateKey: string) => void
   replaceState: (state: AppState) => void
   resetState: () => void

@@ -18,13 +18,14 @@ const PREREQUISITES: Record<EntryField, EntryField[]> = {
 /**
  * Checks a set of entries for one workday.
  *
- * Rules: valid timestamps on the workday's date, not in the future, filled in
- * sequence (the lunch pair may be skipped as a whole), and chronological
- * order `clockIn <= lunchOut <= lunchIn <= clockOut`.
+ * Rules: valid timestamps on the workday's date, filled in sequence (the
+ * lunch pair may be skipped as a whole), and chronological order
+ * `clockIn <= lunchOut <= lunchIn <= clockOut`. Times later than now are
+ * allowed: they plan the rest of the day.
  */
 export function validateEntries(
   entries: TimeEntries,
-  options: { dateKey?: string; now?: Date } = {},
+  options: { dateKey?: string } = {},
 ): EntryError[] {
   const errors: EntryError[] = []
   const times: Partial<Record<EntryField, number>> = {}
@@ -42,10 +43,6 @@ export function validateEntries(
         field,
         message: `${ENTRY_LABELS[field]} must be on the same day as the workday.`,
       })
-      continue
-    }
-    if (options.now && date.getTime() > options.now.getTime()) {
-      errors.push({ field, message: `${ENTRY_LABELS[field]} can't be in the future.` })
       continue
     }
     times[field] = date.getTime()

@@ -3,14 +3,14 @@ import {
   createWorkday,
   hasAnyEntry,
   snapshotSettings,
-  withEntry,
+  withEntries,
 } from "@/features/time-tracking/domain/workday"
-import type { EntryField } from "@/features/time-tracking/types"
+import type { TimeEntries } from "@/features/time-tracking/types"
 import type { AppState, UserSettings } from "@/types/app-state"
 
 export type AppStateAction =
   | { type: "settings/update"; settings: UserSettings; todayKey: string; now: Date }
-  | { type: "entry/set"; dateKey: string; field: EntryField; value: string | null; now: Date }
+  | { type: "entries/set"; dateKey: string; changes: Partial<TimeEntries>; now: Date }
   | { type: "workday/delete"; dateKey: string }
   | { type: "state/replace"; state: AppState }
   | { type: "state/reset" }
@@ -36,11 +36,11 @@ export function appStateReducer(state: AppState, action: AppStateAction): AppSta
       }
     }
 
-    case "entry/set": {
+    case "entries/set": {
       const existing =
         state.workdays[action.dateKey] ??
         createWorkday(action.dateKey, state.settings, action.now)
-      const workday = withEntry(existing, action.field, action.value, action.now)
+      const workday = withEntries(existing, action.changes, action.now)
       const workdays = { ...state.workdays }
       if (hasAnyEntry(workday.entries)) workdays[action.dateKey] = workday
       else delete workdays[action.dateKey]

@@ -13,6 +13,10 @@ interface TimeEntryCardProps {
   field: EntryField
   dateKey: string
   value: string | null
+  /** The value is later than now: a plan for the rest of the day. */
+  planned: boolean
+  /** `HH:mm` the editor starts from when the entry is empty. */
+  defaultTime: string | null
   timeFormat: TimeFormat
   /** Timestamp the "Now" button records, or null to hide the button. */
   nowValue: string | null
@@ -24,6 +28,8 @@ export function TimeEntryCard({
   field,
   dateKey,
   value,
+  planned,
+  defaultTime,
   timeFormat,
   nowValue,
   canSetNow,
@@ -35,7 +41,7 @@ export function TimeEntryCard({
   const [error, setError] = useState<string | null>(null)
 
   function startEditing() {
-    setDraft(value ? isoToTime(value) : "")
+    setDraft(value ? isoToTime(value) : (defaultTime ?? ""))
     setError(null)
     setEditing(true)
   }
@@ -59,7 +65,12 @@ export function TimeEntryCard({
   return (
     <li className="py-2.5">
       <div className="flex min-h-9 items-center gap-3">
-        <span className="flex-1 text-sm">{label}</span>
+        <span className="flex-1 text-sm">
+          {label}
+          {planned && !editing && (
+            <span className="block text-xs text-muted-foreground">Planned</span>
+          )}
+        </span>
 
         {editing ? (
           <form onSubmit={submit} className="flex items-center gap-1.5">
@@ -98,12 +109,13 @@ export function TimeEntryCard({
               className={cn(
                 "font-mono text-base tabular-nums",
                 !value && "text-muted-foreground/60",
+                planned && "text-muted-foreground",
               )}
             >
               {value ? formatClock(new Date(value), timeFormat) : "--:--"}
             </span>
-            <div className="flex w-[7.25rem] items-center justify-end gap-1">
-              {!value && nowValue !== null && (
+            <div className="flex w-[8.25rem] items-center justify-end gap-1">
+              {(!value || planned) && nowValue !== null && (
                 <Button
                   size="sm"
                   variant={canSetNow ? "default" : "outline"}

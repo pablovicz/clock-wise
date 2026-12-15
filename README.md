@@ -19,7 +19,8 @@ Funciona direto no navegador, sem cadastro e sem login. Seus horários ficam só
 - **Quando você pode sair:** o fim da jornada regular, o horário para bater a sua meta de horas extras e o horário máximo antes de passar do limite.
 - **Quanto falta:** horas restantes da jornada e horas extras ainda disponíveis.
 - **Uma barra de progresso** com a jornada regular, a faixa de horas extras e um marcador da sua meta.
-- **Um histórico** com cada dia trabalhado e o total de horas extras da semana e do mês.
+- **Um histórico** com cada dia trabalhado, o total de horas extras da semana e do mês e o saldo do banco de horas.
+- **O planejamento do dia:** lance os horários que você pretende fazer e veja a que horas vai sair e com que saldo.
 
 ## Como usar
 
@@ -32,6 +33,9 @@ Abra as configurações pela engrenagem no canto superior direito e informe:
 | Jornada diária | Quanto você trabalha por dia | 8h00 |
 | Limite de horas extras | O máximo de horas extras por dia | 2h00 |
 | Meta de horas extras | Quanto você quer fazer hoje (opcional, até o limite) | 0h00 |
+| Horários padrão | Seu horário de costume para entrada, almoço e saída (cada um opcional) | 08:00, 12:00, 13:00, 17:00 |
+| Saldo inicial do banco de horas | Horas que você já tinha no banco, ou devia (negativo), antes de usar o Clockwise | 0h00 |
+| Contar dias a partir de | A data desse saldo: dias registrados antes dela não entram de novo no banco (opcional) | — |
 | Aparência | Claro, escuro ou o tema do sistema | Sistema |
 | Formato de horário | 24 horas ou 12 horas (AM/PM) | 24 horas |
 
@@ -44,12 +48,19 @@ As mudanças valem para hoje e para os próximos dias. Os dias que já passaram 
 Em **Time entries** há quatro marcações: entrada (*Clock in*), saída para o almoço (*Lunch out*), volta do almoço (*Lunch in*) e saída (*Clock out*).
 
 - Toque em **Now** para registrar o horário atual. O botão fica desativado quando a marcação ainda não pode ser feita, como a volta do almoço antes da saída.
-- Toque no **lápis** para digitar um horário, por exemplo se você esqueceu de marcar na hora.
+- Toque no **lápis** para digitar um horário, por exemplo se você esqueceu de marcar na hora. O campo já vem com o seu horário padrão.
 - Toque no **×** para apagar uma marcação.
 
 Tudo é salvo automaticamente. Você pode fechar a aba e voltar depois: o contador continua certo, porque é calculado a partir dos horários registrados.
 
 Não almoçou? Registre só a entrada e a saída.
+
+#### Planeje o dia
+
+Você também pode lançar horários que ainda não chegaram. Eles aparecem como **Planned** e não contam como tempo trabalhado até a hora chegar, mas já entram na previsão: com um almoço planejado de 1h30, o fim da jornada já considera 1h30 de almoço. Com uma saída planejada, o card *Clock out* mostra o saldo que o dia vai ter.
+
+- **Fill in default times** preenche de uma vez as marcações vazias com os seus horários padrão.
+- Na hora de uma marcação planejada, toque em **Now** para trocar pelo horário real, ou deixe como está se o horário se cumpriu.
 
 ### 3. Acompanhe o contador
 
@@ -73,7 +84,9 @@ Passou do limite? O Clockwise não impede nada: o contador segue rodando e mostr
 
 ### 4. Consulte o histórico
 
-Na aba **History** ficam todos os dias registrados, mês a mês, com o tempo trabalhado e as horas extras de cada um. No topo estão o total de horas extras do mês e da semana atual.
+Na aba **History** ficam todos os dias registrados, mês a mês, com o tempo trabalhado e as horas extras de cada um. No topo estão o saldo do banco de horas e o total de horas extras do mês e da semana atual.
+
+O **banco de horas** parte do saldo inicial das configurações e soma, de cada dia encerrado, a diferença entre o tempo trabalhado e a jornada: um dia mais curto desconta do saldo. O dia de hoje, enquanto não termina, só soma as horas extras que já fez, para o saldo não cair ao longo do dia. Dias incompletos não entram.
 
 - Use o **lápis** para corrigir os horários de um dia anterior.
 - Use a **lixeira** para excluir um dia.
@@ -107,7 +120,7 @@ O Clockwise se adapta à tela do celular e segue o tema claro ou escuro do siste
 Toque no lápis ao lado de *Clock in* e digite o horário em que você chegou. Os cálculos se ajustam na hora.
 
 **Posso registrar um horário no futuro?**
-Não. As marcações precisam estar em ordem (entrada, saída para o almoço, volta, saída) e não podem passar do horário atual.
+Sim, no dia de hoje, para planejar o dia. Ele fica marcado como *Planned* e só conta quando a hora chegar. As marcações precisam estar em ordem (entrada, saída para o almoço, volta, saída).
 
 **E se eu trabalhar depois da meia-noite?**
 Por enquanto cada jornada precisa começar e terminar no mesmo dia.

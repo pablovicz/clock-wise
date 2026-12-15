@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { createWorkday, timeToIso, withEntry } from "@/features/time-tracking/domain/workday"
+import { createWorkday, timeToIso, withEntries } from "@/features/time-tracking/domain/workday"
 import { DEFAULT_SETTINGS } from "@/types/app-state"
 import { loadState, saveState, STORAGE_KEY } from "./local-storage"
 import { createDefaultState, migrateState } from "./migrations"
@@ -7,10 +7,9 @@ import { createDefaultState, migrateState } from "./migrations"
 function sampleState() {
   const state = createDefaultState()
   const now = new Date(timeToIso("2026-12-14", "09:00") as string)
-  const workday = withEntry(
+  const workday = withEntries(
     createWorkday("2026-12-14", DEFAULT_SETTINGS, now),
-    "clockIn",
-    timeToIso("2026-12-14", "08:08"),
+    { clockIn: timeToIso("2026-12-14", "08:08") },
     now,
   )
   state.workdays[workday.date] = workday
@@ -74,6 +73,23 @@ describe("migrateState", () => {
     void _omit
     const state = migrateState({ version: 1, settings: legacySettings, workdays: {} })
     expect(state.settings.timeFormat).toBe("24h")
+  })
+
+  it("fills the default times and the hour bank for older data", () => {
+    const { defaultTimes: _times, initialBalanceMinutes: _balance, initialBalanceDate: _date, ...legacy } =
+      DEFAULT_SETTINGS
+    void [_times, _balance, _date]
+    const state = migrateState({ version: 1, settings: legacy, workdays: {} })
+    expect(state.settings.defaultTimes).toEqual(DEFAULT_SETTINGS.defaultTimes)
+    expect(state.settings.initialBalanceMinutes).toBe(0)
+    expect(state.settings.initialBalanceDate).toBeNull()
+  })
+
+  it("keeps a negative initial balance and rejects default times out of order", () => {
+    const settings = { ...DEFAULT_SETTINGS, initialBalanceMinutes: -150, initialBalanceDate: "2026-12-01" }
+    expect(migrateState({ version: 1, settings, workdays: {} }).settings.initialBalanceMinutes).toBe(-150)
+    const unordered = { ...DEFAULT_SETTINGS, defaultTimes: { ...DEFAULT_SETTINGS.defaultTimes, lunchOut: "07:00" } }
+    expect(() => migrateState({ version: 1, settings: unordered, workdays: {} })).toThrow()
   })
 
   it("rejects unknown and future versions", () => {

@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
-import { formatClock, formatMinutes } from "@/lib/time-format"
+import { formatBalance, formatClock, formatMinutes } from "@/lib/time-format"
 import type { TimeFormat } from "@/types/app-state"
 import type { WorkdayMetrics, WorkdaySettings } from "../types"
 
@@ -29,6 +29,10 @@ export function ClockOutCard({ metrics, settings, timeFormat, now }: ClockOutCar
       : "Does not include a lunch break yet. It will be final once you return from lunch."
 
   const active = metrics.status !== "COMPLETED"
+  const plannedBalanceMs =
+    metrics.plannedWorkedMs !== null
+      ? metrics.plannedWorkedMs - settings.dailyWorkingMinutes * 60_000
+      : null
 
   return (
     <Card size="sm">
@@ -75,6 +79,18 @@ export function ClockOutCard({ metrics, settings, timeFormat, now }: ClockOutCar
             )
           })}
         </dl>
+        {metrics.plannedClockOut && plannedBalanceMs !== null && (
+          <p className="text-xs text-muted-foreground">
+            Planned clock out at{" "}
+            <span className="font-mono text-foreground tabular-nums">
+              {formatClock(metrics.plannedClockOut, timeFormat)}
+            </span>
+            {" · "}day balance{" "}
+            <span className="font-mono text-foreground tabular-nums">
+              {formatBalance(plannedBalanceMs)}
+            </span>
+          </p>
+        )}
       </CardContent>
     </Card>
   )

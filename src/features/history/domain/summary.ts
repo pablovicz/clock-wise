@@ -1,7 +1,8 @@
 import { endOfMonth, endOfWeek, startOfMonth, startOfWeek } from "date-fns"
-import { calculateWorkday } from "@/features/time-tracking/domain/calculations"
+import { calculateWorkday, MINUTE_MS } from "@/features/time-tracking/domain/calculations"
 import { toDateKey } from "@/features/time-tracking/domain/workday"
 import type { Workday, WorkdayMetrics } from "@/features/time-tracking/types"
+import type { UserSettings } from "@/types/app-state"
 
 export interface DaySummary {
   workday: Workday
@@ -47,6 +48,33 @@ export function totalize(days: DaySummary[]): PeriodTotals {
     }),
     { days: 0, workedMs: 0, overtimeMs: 0 },
   )
+}
+
+/**
+ * Hour bank balance: the initial balance plus, for each day from the
+ * initial balance date on, the time worked beyond (or short of) that day's
+ * working hours. A closed day counts in full, positive or negative. Today,
+ * while still open, counts only its overtime so far, so the balance doesn't
+ * dip during the day. An incomplete past day is not counted.
+ */
+export function hourBankBalance(
+  workdays: Record<string, Workday>,
+  settings: Pick<UserSettings, "initialBalanceMinutes" | "initialBalanceDate">,
+  now: Date,
+): number {
+  const todayKey = toDateKey(now)
+  const from = settings.initialBalanceDate
+  let balanceMs = settings.initialBalanceMinutes * MINUTE_MS
+  for (const workday of Object.values(workdays)) {
+    if (workday.date > todayKey || (from !== null && workday.date < from)) continue
+    const { metrics, isToday } = summarizeDay(workday, now)
+    if (metrics.status === "COMPLETED") {
+      balanceMs += metrics.workedMs - workday.settings.dailyWorkingMinutes * MINUTE_MS
+    } else if (isToday) {
+      balanceMs += metrics.overtimeMs
+    }
+  }
+  return balanceMs
 }
 
 export function monthRange(month: Date): [Date, Date] {

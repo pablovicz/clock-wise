@@ -2,6 +2,7 @@ import { SettingsIcon } from "lucide-react"
 import { useState, type FormEvent } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Separator } from "@/components/ui/separator"
@@ -15,8 +16,10 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { useAppState } from "@/app/providers/app-state-context"
+import { ENTRY_FIELDS, ENTRY_LABELS } from "@/features/time-tracking/types"
 import type { Theme, TimeFormat, UserSettings } from "@/types/app-state"
-import { hasSettingsErrors, validateSettings } from "../domain/validate-settings"
+import { hasSettingsErrors, validateUserSettings } from "../domain/validate-settings"
+import { BalanceInput } from "./balance-input"
 import { DataManagement } from "./data-management"
 import { DurationInput } from "./duration-input"
 
@@ -54,7 +57,7 @@ function SettingsForm({ onSaved }: { onSaved: () => void }) {
   const { state, actions } = useAppState()
   const [draft, setDraft] = useState<UserSettings>(state.settings)
   const [submitted, setSubmitted] = useState(false)
-  const errors = validateSettings(draft)
+  const errors = validateUserSettings(draft)
   const shownErrors = submitted ? errors : {}
 
   const update = <K extends keyof UserSettings>(key: K, value: UserSettings[K]) =>
@@ -99,6 +102,78 @@ function SettingsForm({ onSaved }: { onSaved: () => void }) {
           Changes apply to today and the days ahead. Past workdays keep the settings they were
           recorded with.
         </p>
+
+        <Separator />
+
+        <fieldset
+          className="space-y-2"
+          aria-describedby={shownErrors.defaultTimes ? "default-times-error" : undefined}
+        >
+          <legend className="text-sm font-medium">Default times</legend>
+          <p className="text-xs text-muted-foreground">
+            Your usual schedule. Used to start a manual entry and to fill in a day at once. Leave a
+            time empty for no default.
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            {ENTRY_FIELDS.map((field) => (
+              <div key={field} className="space-y-1.5">
+                <Label htmlFor={`default-${field}`} className="font-normal text-muted-foreground">
+                  {ENTRY_LABELS[field]}
+                </Label>
+                <Input
+                  id={`default-${field}`}
+                  type="time"
+                  aria-invalid={shownErrors.defaultTimes ? true : undefined}
+                  value={draft.defaultTimes[field] ?? ""}
+                  onChange={(event) =>
+                    update("defaultTimes", {
+                      ...draft.defaultTimes,
+                      [field]: event.target.value === "" ? null : event.target.value,
+                    })
+                  }
+                  className="font-mono tabular-nums"
+                />
+              </div>
+            ))}
+          </div>
+          {shownErrors.defaultTimes && (
+            <p id="default-times-error" role="alert" className="text-xs text-destructive">
+              {shownErrors.defaultTimes}
+            </p>
+          )}
+        </fieldset>
+
+        <Separator />
+
+        <BalanceInput
+          id="initial-balance"
+          label="Initial hour bank balance"
+          description="Hours you already had in the bank, or owed (negative), before using Clockwise."
+          minutes={draft.initialBalanceMinutes}
+          onChange={(minutes) => update("initialBalanceMinutes", minutes)}
+          error={shownErrors.initialBalanceMinutes}
+        />
+        <div className="space-y-2">
+          <Label htmlFor="initial-balance-date">Count days from</Label>
+          <p className="text-xs text-muted-foreground">
+            Optional. The date of that balance: recorded days before it are not added again.
+          </p>
+          <Input
+            id="initial-balance-date"
+            type="date"
+            aria-invalid={shownErrors.initialBalanceDate ? true : undefined}
+            value={draft.initialBalanceDate ?? ""}
+            onChange={(event) =>
+              update("initialBalanceDate", event.target.value === "" ? null : event.target.value)
+            }
+            className="w-44"
+          />
+          {shownErrors.initialBalanceDate && (
+            <p role="alert" className="text-xs text-destructive">
+              {shownErrors.initialBalanceDate}
+            </p>
+          )}
+        </div>
 
         <Separator />
 

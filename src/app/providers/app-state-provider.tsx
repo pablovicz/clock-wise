@@ -56,8 +56,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           const now = new Date()
           dispatch({ type: "settings/update", settings, todayKey: toDateKey(now), now })
         },
-        setEntry: (dateKey, field, value) =>
-          dispatch({ type: "entry/set", dateKey, field, value, now: new Date() }),
+        setEntries: (dateKey, changes) =>
+          dispatch({ type: "entries/set", dateKey, changes, now: new Date() }),
         deleteWorkday: (dateKey) => dispatch({ type: "workday/delete", dateKey }),
         replaceState: (next) => dispatch({ type: "state/replace", state: next }),
         resetState: () => {

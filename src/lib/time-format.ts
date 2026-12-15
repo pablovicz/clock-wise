@@ -30,6 +30,13 @@ export function formatSignedDuration(ms: number): string {
   return ms >= 60_000 ? `+${text}` : text
 }
 
+/** `+05h30` above zero, `-02h15` below, `00h00` within a minute of zero. */
+export function formatBalance(ms: number): string {
+  const minutes = Math.floor(Math.abs(ms) / 60_000)
+  if (minutes === 0) return formatMinutes(0)
+  return `${ms > 0 ? "+" : "-"}${formatMinutes(minutes)}`
+}
+
 export function formatClock(date: Date, timeFormat: TimeFormat): string {
   return format(date, timeFormat === "12h" ? "h:mm a" : "HH:mm")
 }

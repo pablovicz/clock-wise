@@ -19,12 +19,48 @@ function span(start: number, end: number): number {
   return Math.max(0, end - start)
 }
 
+interface Periods {
+  morningMs: number
+  afternoonMs: number
+  lunchMs: number
+}
+
+/** Lengths of the work and lunch periods; an open period runs to `endMs`, if given. */
+function measurePeriods(
+  clockIn: number | null,
+  lunchOut: number | null,
+  lunchIn: number | null,
+  clockOut: number | null,
+  endMs: number | null,
+): Periods {
+  const periods: Periods = { morningMs: 0, afternoonMs: 0, lunchMs: 0 }
+  if (clockIn === null) return periods
+
+  if (lunchOut !== null) {
+    periods.morningMs = span(clockIn, lunchOut)
+    if (lunchIn !== null) {
+      periods.lunchMs = span(lunchOut, lunchIn)
+      const end = clockOut ?? endMs
+      if (end !== null) periods.afternoonMs = span(lunchIn, end)
+    } else if (clockOut === null && endMs !== null) {
+      periods.lunchMs = span(lunchOut, endMs)
+    }
+  } else {
+    const end = clockOut ?? endMs
+    if (end !== null) periods.morningMs = span(clockIn, end)
+  }
+  return periods
+}
+
 /**
  * Derives every figure of a workday from its entries.
  *
  * `now` is the end of any open period (current day). Pass `null` for a past
  * day: periods still open are then not counted, so an incomplete day never
  * accrues time up to the following day.
+ *
+ * Entries later than `now` are planned: they are not counted as worked or as
+ * lunch until their time comes, but they shape the clock-out forecast.
  */
 export function calculateWorkday(
   entries: TimeEntries,
@@ -32,34 +68,29 @@ export function calculateWorkday(
   now: Date | null,
 ): WorkdayMetrics {
   const nowMs = now ? now.getTime() : null
-  const clockIn = toMs(entries.clockIn)
-  const lunchOut = toMs(entries.lunchOut)
-  const lunchIn = toMs(entries.lunchIn)
-  const clockOut = toMs(entries.clockOut)
+  const plan = {
+    clockIn: toMs(entries.clockIn),
+    lunchOut: toMs(entries.lunchOut),
+    lunchIn: toMs(entries.lunchIn),
+    clockOut: toMs(entries.clockOut),
+  }
+  const happened = (ms: number | null) => (ms !== null && nowMs !== null && ms > nowMs ? null : ms)
+  const clockIn = happened(plan.clockIn)
+  const lunchOut = happened(plan.lunchOut)
+  const lunchIn = happened(plan.lunchIn)
+  const clockOut = happened(plan.clockOut)
 
   const dailyMs = settings.dailyWorkingMinutes * MINUTE_MS
   const maximumOvertimeMs = settings.maximumOvertimeMinutes * MINUTE_MS
   const overtimeGoalMs = settings.overtimeGoalMinutes * MINUTE_MS
 
-  let morningMs = 0
-  let afternoonMs = 0
-  let lunchMs = 0
-
-  if (clockIn !== null) {
-    if (lunchOut !== null) {
-      morningMs = span(clockIn, lunchOut)
-      if (lunchIn !== null) {
-        lunchMs = span(lunchOut, lunchIn)
-        const end = clockOut ?? nowMs
-        if (end !== null) afternoonMs = span(lunchIn, end)
-      } else if (clockOut === null && nowMs !== null) {
-        lunchMs = span(lunchOut, nowMs)
-      }
-    } else {
-      const end = clockOut ?? nowMs
-      if (end !== null) morningMs = span(clockIn, end)
-    }
-  }
+  const { morningMs, afternoonMs, lunchMs } = measurePeriods(
+    clockIn,
+    lunchOut,
+    lunchIn,
+    clockOut,
+    nowMs,
+  )
 
   const workedMs = morningMs + afternoonMs
   const overtimeMs = Math.max(0, workedMs - dailyMs)
@@ -81,12 +112,23 @@ export function calculateWorkday(
   let maximumClockOut: Date | null = null
   let forecastIsProvisional = false
 
-  if (clockIn !== null) {
-    const expected = clockIn + dailyMs + lunchMs
+  if (plan.clockIn !== null) {
+    // A planned lunch counts with its planned length.
+    const forecastLunchMs =
+      plan.lunchOut !== null && plan.lunchIn !== null ? span(plan.lunchOut, plan.lunchIn) : lunchMs
+    const expected = plan.clockIn + dailyMs + forecastLunchMs
     expectedClockOut = new Date(expected)
     targetClockOut = new Date(expected + overtimeGoalMs)
     maximumClockOut = new Date(expected + maximumOvertimeMs)
-    forecastIsProvisional = clockOut === null && lunchIn === null
+    forecastIsProvisional = plan.clockOut === null && plan.lunchIn === null
+  }
+
+  let plannedClockOut: Date | null = null
+  let plannedWorkedMs: number | null = null
+  if (plan.clockOut !== null && clockOut === null) {
+    const planned = measurePeriods(plan.clockIn, plan.lunchOut, plan.lunchIn, plan.clockOut, null)
+    plannedClockOut = new Date(plan.clockOut)
+    plannedWorkedMs = planned.morningMs + planned.afternoonMs
   }
 
   return {
@@ -105,6 +147,8 @@ export function calculateWorkday(
     targetClockOut,
     maximumClockOut,
     forecastIsProvisional,
+    plannedClockOut,
+    plannedWorkedMs,
     isIncomplete: nowMs === null && clockIn !== null && clockOut === null,
   }
 }

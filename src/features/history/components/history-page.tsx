@@ -27,16 +27,38 @@ import { useAppState } from "@/app/providers/app-state-context"
 import { fromDateKey } from "@/features/time-tracking/domain/workday"
 import { useNow } from "@/hooks/use-now"
 import { cn } from "@/lib/utils"
-import { formatClock, formatDuration, formatSignedDuration } from "@/lib/time-format"
-import { monthRange, summarizeDay, totalize, weekRange, workdaysBetween } from "../domain/summary"
+import {
+  formatBalance,
+  formatClock,
+  formatDuration,
+  formatSignedDuration,
+} from "@/lib/time-format"
+import {
+  hourBankBalance,
+  monthRange,
+  summarizeDay,
+  totalize,
+  weekRange,
+  workdaysBetween,
+} from "../domain/summary"
 import { EditWorkdayDialog } from "./edit-workday-dialog"
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({
+  label,
+  value,
+  hint,
+  valueClassName,
+}: {
+  label: string
+  value: string
+  hint?: string
+  valueClassName?: string
+}) {
   return (
     <Card size="sm">
       <CardContent className="space-y-1">
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="font-mono text-2xl font-medium tabular-nums">{value}</p>
+        <p className={cn("font-mono text-2xl font-medium tabular-nums", valueClassName)}>{value}</p>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </CardContent>
     </Card>
@@ -61,6 +83,10 @@ export function HistoryPage() {
     const [start, end] = weekRange(now)
     return totalize(workdaysBetween(state.workdays, start, end).map((w) => summarizeDay(w, now)))
   }, [state.workdays, now])
+  const bankMs = useMemo(
+    () => hourBankBalance(state.workdays, state.settings, now),
+    [state.workdays, state.settings, now],
+  )
 
   const isCurrentMonth = isSameMonth(month, now)
   const clock = (iso: string | null) => (iso ? formatClock(new Date(iso), timeFormat) : "--:--")
@@ -94,7 +120,23 @@ export function HistoryPage() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat
+          label="Hour bank"
+          value={formatBalance(bankMs)}
+          hint={
+            state.settings.initialBalanceDate
+              ? `Since ${format(fromDateKey(state.settings.initialBalanceDate), "MMM d, yyyy")}`
+              : "All recorded days"
+          }
+          valueClassName={
+            bankMs >= 60_000
+              ? "text-emerald-600 dark:text-emerald-400"
+              : bankMs <= -60_000
+                ? "text-red-600 dark:text-red-400"
+                : undefined
+          }
+        />
         <Stat
           label="Total overtime"
           value={formatDuration(monthTotals.overtimeMs)}
